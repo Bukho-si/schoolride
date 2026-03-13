@@ -1,0 +1,280 @@
+import { useState } from 'react';
+import DashboardLayout from '../../components/DashboardLayout';
+import { drivers, routes, students, vehicles, getTodayPickupTime, simulatedRoute } from '../../data/mockData';
+import {
+  MapPin, Users, Route, Navigation, Clock, CheckCircle,
+  Star, Truck, ChevronRight, Ruler
+} from 'lucide-react';
+
+const currentDriver = drivers[0];
+const currentRoute = routes.find(r => r.driver === currentDriver.id);
+const assignedStudents = students.filter(s => s.driverId === currentDriver.id);
+const currentVehicle = vehicles.find(v => v.id === currentDriver.vehicleId);
+
+// Calculate distance from driver's current position to next pickup
+function haversineDistance(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const driverPos = simulatedRoute[0]; // current position
+const nextPickup = assignedStudents[0];
+const distToNextPickup = nextPickup?.pickupCoords
+  ? haversineDistance(driverPos.lat, driverPos.lng, nextPickup.pickupCoords.lat, nextPickup.pickupCoords.lng)
+  : 0;
+
+export default function DriverDashboard() {
+  const [isOnline, setIsOnline] = useState(true);
+
+  return (
+    <DashboardLayout
+      role="driver"
+      title="Driver Dashboard"
+      subtitle={`Welcome, ${currentDriver.name}`}
+    >
+      {/* Online/Offline Toggle */}
+      <div className="data-card animate-fade-in" style={{ marginBottom: '1.5rem' }}>
+        <div style={{
+          padding: '1.25rem 1.5rem',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div style={{
+              width: 52, height: 52, borderRadius: 'var(--radius-md)',
+              background: isOnline ? 'var(--success-50)' : 'var(--gray-100)',
+              color: isOnline ? 'var(--success-600)' : 'var(--gray-400)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              transition: 'all 300ms ease',
+            }}>
+              <Navigation size={24} />
+            </div>
+            <div>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gray-900)' }}>Driver Status</h3>
+              <p style={{ fontSize: '0.82rem', color: 'var(--gray-500)' }}>
+                {isOnline ? 'You are currently online and accepting trips' : 'You are offline — toggle to start accepting trips'}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setIsOnline(!isOnline)}
+            style={{
+              position: 'relative', width: 64, height: 34, borderRadius: 17, border: 'none', cursor: 'pointer',
+              background: isOnline ? 'linear-gradient(135deg, #22c55e, #16a34a)' : 'var(--gray-300)',
+              transition: 'background 300ms ease', flexShrink: 0,
+            }}
+          >
+            <div style={{
+              position: 'absolute', top: 3, left: isOnline ? 33 : 3,
+              width: 28, height: 28, borderRadius: '50%', background: '#fff',
+              boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+              transition: 'left 300ms cubic-bezier(0.23, 1, 0.32, 1)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <span style={{ fontSize: '0.6rem', fontWeight: 800, color: isOnline ? '#16a34a' : 'var(--gray-400)' }}>
+                {isOnline ? 'ON' : 'OFF'}
+              </span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="stats-grid">
+        <div className="stat-card animate-fade-in delay-1">
+          <div className="stat-card-icon green"><Route /></div>
+          <div className="stat-card-info">
+            <h3>Assigned Route</h3>
+            <div className="value" style={{ fontSize: '1.1rem' }}>
+              {currentRoute?.name?.replace('Route A - ', '') || 'None'}
+            </div>
+            <div className="trend up"><MapPin size={14} /> {currentRoute?.distance} • {currentRoute?.estimatedTime}</div>
+          </div>
+        </div>
+        <div className="stat-card animate-fade-in delay-2">
+          <div className="stat-card-icon blue"><Users /></div>
+          <div className="stat-card-info">
+            <h3>Total Children</h3>
+            <div className="value">{assignedStudents.length}</div>
+            <div className="trend up"><CheckCircle size={14} /> All accounted for</div>
+          </div>
+        </div>
+        <div className="stat-card animate-fade-in delay-3">
+          <div className="stat-card-icon amber"><Ruler /></div>
+          <div className="stat-card-info">
+            <h3>Distance to Pickup</h3>
+            <div className="value">{distToNextPickup.toFixed(1)} km</div>
+            <div className="trend up">Next: {nextPickup?.name}</div>
+          </div>
+        </div>
+        <div className="stat-card animate-fade-in delay-4">
+          <div className="stat-card-icon purple"><Truck /></div>
+          <div className="stat-card-info">
+            <h3>My Vehicle</h3>
+            <div className="value" style={{ fontSize: '1rem' }}>{currentVehicle?.type}</div>
+            <div className="trend up">{currentVehicle?.licensePlate}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Next Pickup + Route Info */}
+      <div className="grid-2">
+        {/* Next Pickup Location */}
+        <div className="data-card animate-fade-in">
+          <div className="data-card-header">
+            <div>
+              <h3>Next Pickup</h3>
+              <p className="subtitle">Your upcoming pickup</p>
+            </div>
+          </div>
+          <div style={{ padding: '0 1.5rem 1.5rem' }}>
+            {nextPickup ? (
+              <div style={{
+                background: 'linear-gradient(135deg, var(--success-50), #f0fdf4)',
+                borderRadius: 'var(--radius-lg)', padding: '1.5rem',
+                border: '1px solid var(--success-200)',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+                  <div style={{
+                    width: 48, height: 48, borderRadius: 'var(--radius-md)',
+                    background: 'var(--success-100)', color: 'var(--success-700)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <MapPin size={24} />
+                  </div>
+                  <div>
+                    <h4 style={{ fontWeight: 700, color: 'var(--gray-900)', fontSize: '1rem' }}>
+                      {nextPickup.pickupAddress}
+                    </h4>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--gray-500)' }}>
+                      Picking up {nextPickup.name}
+                    </span>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: 'var(--gray-600)', flexWrap: 'wrap' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <Clock size={14} /> Pickup: {getTodayPickupTime(nextPickup).time}
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <Navigation size={14} /> {distToNextPickup.toFixed(1)} km away
+                  </span>
+                  {getTodayPickupTime(nextPickup).source === 'override' && (
+                    <span style={{
+                      padding: '0.15rem 0.45rem', borderRadius: 'var(--radius-full)',
+                      background: '#fef3c7', color: '#92400e', fontSize: '0.7rem', fontWeight: 600,
+                    }}>
+                      ⚠️ Override: {getTodayPickupTime(nextPickup).reason}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p style={{ color: 'var(--gray-400)', textAlign: 'center', padding: '2rem 0' }}>No upcoming pickups</p>
+            )}
+          </div>
+        </div>
+
+        {/* Route Overview */}
+        <div className="data-card animate-fade-in">
+          <div className="data-card-header">
+            <div>
+              <h3>Route Overview</h3>
+              <p className="subtitle">{currentRoute?.stops.length || 0} stops on this route</p>
+            </div>
+            <span className={`status-badge ${currentRoute?.status}`}>
+              {currentRoute?.status?.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+            </span>
+          </div>
+          <div style={{ padding: '0 1.5rem 1.5rem' }}>
+            {currentRoute?.stops.map((stop, i) => (
+              <div key={i} style={{
+                display: 'flex', alignItems: 'center', gap: '0.85rem',
+                padding: '0.75rem 0',
+                borderBottom: i < currentRoute.stops.length - 1 ? '1px solid var(--gray-100)' : 'none',
+              }}>
+                <div style={{
+                  width: 32, height: 32, borderRadius: '50%',
+                  background: i === 0 ? 'var(--success-50)' : i === currentRoute.stops.length - 1 ? 'var(--danger-50)' : 'var(--primary-50)',
+                  color: i === 0 ? 'var(--success-600)' : i === currentRoute.stops.length - 1 ? 'var(--danger-600)' : 'var(--primary-600)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '0.7rem', fontWeight: 700, flexShrink: 0,
+                }}>
+                  {i + 1}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <span style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--gray-800)' }}>{stop}</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--gray-400)', marginLeft: '0.5rem' }}>
+                    {i === 0 ? 'Start' : i === currentRoute.stops.length - 1 ? 'Final stop' : `Stop ${i}`}
+                  </span>
+                </div>
+                <ChevronRight size={16} style={{ color: 'var(--gray-300)' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Assigned Children with Today's Schedule */}
+      <div className="data-card animate-fade-in" style={{ marginTop: '1.5rem' }}>
+        <div className="data-card-header">
+          <div>
+            <h3>Today's Pickup Schedule</h3>
+            <p className="subtitle">{assignedStudents.length} children on your route</p>
+          </div>
+        </div>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Child</th>
+              <th>Pickup Address</th>
+              <th>Today's Time</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            {assignedStudents.map((student) => {
+              const tp = getTodayPickupTime(student);
+              return (
+                <tr key={student.id}>
+                  <td>
+                    <div className="name-cell">
+                      <div className="avatar">{student.avatar}</div>
+                      <div className="name-text">
+                        <div className="primary">{student.name}</div>
+                        <div className="secondary">{student.school} • {student.grade}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--gray-600)' }}>
+                      <MapPin size={14} style={{ color: 'var(--primary-400)', flexShrink: 0 }} />
+                      {student.pickupAddress}
+                    </div>
+                  </td>
+                  <td>
+                    <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '0.95rem', color: 'var(--gray-900)' }}>
+                      {tp.time}
+                    </span>
+                  </td>
+                  <td>
+                    {tp.source === 'override' ? (
+                      <span className="status-badge scheduled" style={{ fontSize: '0.72rem' }}>
+                        ⚠️ {tp.reason}
+                      </span>
+                    ) : tp.source === 'weekly' ? (
+                      <span className="status-badge active" style={{ fontSize: '0.72rem' }}>📅 Weekly</span>
+                    ) : (
+                      <span className="status-badge active" style={{ fontSize: '0.72rem' }}>🕐 Daily</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </DashboardLayout>
+  );
+}
