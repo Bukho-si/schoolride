@@ -3,7 +3,7 @@ import DashboardLayout from '../../components/DashboardLayout';
 import { drivers, routes, students, vehicles, getTodayPickupTime, simulatedRoute } from '../../data/mockData';
 import {
   MapPin, Users, Route, Navigation, Clock, CheckCircle,
-  Truck, ChevronRight, Ruler, Fuel, Wallet, AlertTriangle, Receipt
+  Truck, ChevronRight, Ruler, Fuel, Wallet, AlertTriangle, Receipt, Plus, Save
 } from 'lucide-react';
 
 const currentDriver = drivers[0];
@@ -87,12 +87,104 @@ const parentPaymentTracker = [
 
 export default function DriverDashboard() {
   const [isOnline, setIsOnline] = useState(true);
-  const fuelPercentage = Math.round((fuelTracker.currentLitres / fuelTracker.tankCapacity) * 100);
-  const paidPayments = parentPaymentTracker.filter((payment) => payment.status === 'paid');
-  const pendingPayments = parentPaymentTracker.filter((payment) => payment.status === 'pending');
-  const overduePayments = parentPaymentTracker.filter((payment) => payment.status === 'overdue');
+  const [fuelEntries, setFuelEntries] = useState(fuelTracker.recentEntries);
+  const [fuelLevel, setFuelLevel] = useState(fuelTracker.currentLitres);
+  const [fuelForm, setFuelForm] = useState({
+    station: '',
+    litres: '',
+    amount: '',
+  });
+  const [payments, setPayments] = useState(parentPaymentTracker);
+  const [paymentForm, setPaymentForm] = useState({
+    parentName: '',
+    childName: '',
+    dueDate: '',
+    amount: '',
+    method: '',
+    status: 'pending',
+  });
+
+  const fuelPercentage = Math.round((fuelLevel / fuelTracker.tankCapacity) * 100);
+  const paidPayments = payments.filter((payment) => payment.status === 'paid');
+  const pendingPayments = payments.filter((payment) => payment.status === 'pending');
+  const overduePayments = payments.filter((payment) => payment.status === 'overdue');
   const collectedAmount = paidPayments.reduce((sum, payment) => sum + payment.amount, 0);
   const outstandingAmount = [...pendingPayments, ...overduePayments].reduce((sum, payment) => sum + payment.amount, 0);
+  const pendingAmount = pendingPayments.reduce((sum, payment) => sum + payment.amount, 0);
+
+  const handleFuelFormChange = (event) => {
+    const { name, value } = event.target;
+    setFuelForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAddFuelEntry = (event) => {
+    event.preventDefault();
+    if (!fuelForm.station || !fuelForm.litres || !fuelForm.amount) return;
+
+    const litres = Number(fuelForm.litres);
+    const amount = Number(fuelForm.amount);
+
+    setFuelEntries((prev) => [
+      {
+        id: `fuel-${Date.now()}`,
+        date: new Date().toISOString().split('T')[0],
+        station: fuelForm.station,
+        litres,
+        amount,
+        status: 'submitted',
+      },
+      ...prev,
+    ]);
+
+    setFuelLevel((prev) => Math.min(fuelTracker.tankCapacity, prev + litres));
+    setFuelForm({ station: '', litres: '', amount: '' });
+  };
+
+  const handlePaymentFormChange = (event) => {
+    const { name, value } = event.target;
+    setPaymentForm((prev) => ({ ...prev, [name]: name === 'amount' ? value : value }));
+  };
+
+  const handleAddPayment = (event) => {
+    event.preventDefault();
+    if (!paymentForm.parentName || !paymentForm.childName || !paymentForm.dueDate || !paymentForm.amount) return;
+
+    setPayments((prev) => [
+      ...prev,
+      {
+        id: `payment-${Date.now()}`,
+        parentName: paymentForm.parentName,
+        childName: paymentForm.childName,
+        dueDate: paymentForm.dueDate,
+        amount: Number(paymentForm.amount),
+        status: paymentForm.status,
+        method: paymentForm.method || 'Manual entry',
+      },
+    ]);
+
+    setPaymentForm({
+      parentName: '',
+      childName: '',
+      dueDate: '',
+      amount: '',
+      method: '',
+      status: 'pending',
+    });
+  };
+
+  const updatePaymentStatus = (paymentId, status) => {
+    setPayments((prev) =>
+      prev.map((payment) =>
+        payment.id === paymentId
+          ? {
+              ...payment,
+              status,
+              method: status === 'paid' && payment.method === 'Not received' ? 'Manual confirmation' : payment.method,
+            }
+          : payment
+      )
+    );
+  };
 
   return (
     <DashboardLayout
@@ -192,9 +284,14 @@ export default function DriverDashboard() {
               <h3>Fuel Tracker</h3>
               <p className="subtitle">Vehicle fuel level, range and refuel activity</p>
             </div>
-            <span className={`status-badge ${fuelPercentage <= 25 ? 'scheduled' : 'active'}`}>
-              {fuelPercentage <= 25 ? 'Refuel soon' : 'Sufficient fuel'}
-            </span>
+            <div className="tracker-header-actions">
+              <button className="btn btn-secondary">
+                <Plus size={16} /> Add Fuel Entry
+              </button>
+              <span className={`status-badge ${fuelPercentage <= 25 ? 'scheduled' : 'active'}`}>
+                {fuelPercentage <= 25 ? 'Refuel soon' : 'Sufficient fuel'}
+              </span>
+            </div>
           </div>
           <div style={{ padding: '0 1.5rem 1.5rem' }}>
             <div className="tracker-panel tracker-panel-fuel">
@@ -203,7 +300,7 @@ export default function DriverDashboard() {
                   <Fuel size={22} />
                 </div>
                 <div>
-                  <h4>{fuelTracker.currentLitres}L in tank</h4>
+                  <h4>{fuelLevel}L in tank</h4>
                   <p>{fuelPercentage}% full for {currentVehicle?.type}</p>
                 </div>
               </div>
@@ -230,12 +327,45 @@ export default function DriverDashboard() {
               </div>
             </div>
 
+            <form className="tracker-form" onSubmit={handleAddFuelEntry}>
+              <div className="tracker-form-grid">
+                <input
+                  className="tracker-input"
+                  name="station"
+                  placeholder="Fuel station"
+                  value={fuelForm.station}
+                  onChange={handleFuelFormChange}
+                />
+                <input
+                  className="tracker-input"
+                  name="litres"
+                  type="number"
+                  min="1"
+                  placeholder="Litres"
+                  value={fuelForm.litres}
+                  onChange={handleFuelFormChange}
+                />
+                <input
+                  className="tracker-input"
+                  name="amount"
+                  type="number"
+                  min="1"
+                  placeholder="Amount (R)"
+                  value={fuelForm.amount}
+                  onChange={handleFuelFormChange}
+                />
+              </div>
+              <button className="btn btn-primary" type="submit">
+                <Save size={16} /> Save Fuel Entry
+              </button>
+            </form>
+
             <div className="tracker-list">
               <div className="tracker-list-row tracker-list-header">
                 <span>Recent refuels</span>
                 <span>Last stop: {fuelTracker.lastRefuel.station}</span>
               </div>
-              {fuelTracker.recentEntries.map((entry) => (
+              {fuelEntries.map((entry) => (
                 <div className="tracker-list-row" key={entry.id}>
                   <div>
                     <div className="tracker-row-title">{entry.station}</div>
@@ -259,9 +389,14 @@ export default function DriverDashboard() {
               <h3>Parent Payment Tracker</h3>
               <p className="subtitle">Monthly transport fee status for families on your route</p>
             </div>
-            <span className={`status-badge ${overduePayments.length ? 'scheduled' : 'active'}`}>
-              {overduePayments.length ? `${overduePayments.length} overdue` : 'On track'}
-            </span>
+            <div className="tracker-header-actions">
+              <button className="btn btn-secondary">
+                <Plus size={16} /> Record Payment
+              </button>
+              <span className={`status-badge ${overduePayments.length ? 'scheduled' : 'active'}`}>
+                {overduePayments.length ? `${overduePayments.length} overdue` : 'On track'}
+              </span>
+            </div>
           </div>
           <div style={{ padding: '0 1.5rem 1.5rem' }}>
             <div className="tracker-payment-summary">
@@ -280,7 +415,7 @@ export default function DriverDashboard() {
                 </div>
                 <div>
                   <span className="label">Pending</span>
-                  <strong>R{pendingPayments.reduce((sum, payment) => sum + payment.amount, 0)}</strong>
+                  <strong>R{pendingAmount}</strong>
                 </div>
               </div>
               <div className="tracker-summary-card overdue">
@@ -294,8 +429,63 @@ export default function DriverDashboard() {
               </div>
             </div>
 
+            <form className="tracker-form" onSubmit={handleAddPayment}>
+              <div className="tracker-form-grid tracker-form-grid-payments">
+                <input
+                  className="tracker-input"
+                  name="parentName"
+                  placeholder="Parent name"
+                  value={paymentForm.parentName}
+                  onChange={handlePaymentFormChange}
+                />
+                <input
+                  className="tracker-input"
+                  name="childName"
+                  placeholder="Child name"
+                  value={paymentForm.childName}
+                  onChange={handlePaymentFormChange}
+                />
+                <input
+                  className="tracker-input"
+                  name="dueDate"
+                  type="date"
+                  value={paymentForm.dueDate}
+                  onChange={handlePaymentFormChange}
+                />
+                <input
+                  className="tracker-input"
+                  name="amount"
+                  type="number"
+                  min="1"
+                  placeholder="Amount"
+                  value={paymentForm.amount}
+                  onChange={handlePaymentFormChange}
+                />
+                <input
+                  className="tracker-input"
+                  name="method"
+                  placeholder="Method or note"
+                  value={paymentForm.method}
+                  onChange={handlePaymentFormChange}
+                />
+                <select
+                  className="tracker-input"
+                  name="status"
+                  value={paymentForm.status}
+                  onChange={handlePaymentFormChange}
+                >
+                  <option value="pending">Pending</option>
+                  <option value="paid">Paid</option>
+                  <option value="overdue">Overdue</option>
+                </select>
+              </div>
+              <button className="btn btn-primary" type="submit">
+                <Save size={16} /> Save Payment
+              </button>
+            </form>
+
             <div className="tracker-list">
-              {parentPaymentTracker.map((payment) => (
+              {payments.map((payment) => (
                 <div className="tracker-list-row" key={payment.id}>
                   <div>
                     <div className="tracker-row-title">{payment.parentName}</div>
@@ -305,9 +495,22 @@ export default function DriverDashboard() {
                     <div className="tracker-row-title">R{payment.amount}</div>
                     <div className="tracker-row-meta">{payment.method}</div>
                   </div>
-                  <span className={`status-badge ${payment.status === 'paid' ? 'active' : 'scheduled'}`}>
-                    {payment.status}
-                  </span>
+                  <div className="tracker-payment-actions">
+                    <span className={`status-badge ${payment.status === 'paid' ? 'active' : 'scheduled'}`}>
+                      {payment.status}
+                    </span>
+                    <div className="tracker-action-group">
+                      <button type="button" className="tracker-action-btn" onClick={() => updatePaymentStatus(payment.id, 'paid')}>
+                        Paid
+                      </button>
+                      <button type="button" className="tracker-action-btn" onClick={() => updatePaymentStatus(payment.id, 'pending')}>
+                        Pending
+                      </button>
+                      <button type="button" className="tracker-action-btn" onClick={() => updatePaymentStatus(payment.id, 'overdue')}>
+                        Overdue
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>

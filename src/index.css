@@ -1764,6 +1764,48 @@ button {
   gap: 0.65rem;
 }
 
+.tracker-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tracker-form {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--gray-50);
+  border: 1px solid var(--gray-100);
+}
+
+.tracker-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.tracker-form-grid-payments {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tracker-input {
+  width: 100%;
+  padding: 0.72rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+  background: var(--bg-card);
+  color: var(--gray-800);
+  font-size: 0.84rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.tracker-input:focus {
+  border-color: var(--primary-300);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
 .tracker-list-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -1793,6 +1835,37 @@ button {
   font-size: 0.76rem;
   color: var(--gray-500);
   margin-top: 0.15rem;
+}
+
+.tracker-payment-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.tracker-action-group {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.tracker-action-btn {
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--gray-200);
+  background: #fff;
+  color: var(--gray-600);
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.tracker-action-btn:hover {
+  border-color: var(--primary-300);
+  color: var(--primary-700);
+  background: var(--primary-50);
 }
 
 .tracker-payment-summary {
@@ -1849,6 +1922,145 @@ button {
 .tracker-summary-card.overdue .tracker-summary-icon {
   background: var(--accent-100);
   color: var(--accent-700);
+}
+
+.school-dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #f8fafc, #eef4ff);
+  border: 1px solid var(--gray-100);
+}
+
+.school-dashboard-toolbar h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.school-dashboard-toolbar p {
+  font-size: 0.82rem;
+  color: var(--gray-500);
+  margin-top: 0.2rem;
+}
+
+.school-settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.school-settings-panel {
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--gray-50);
+  border: 1px solid var(--gray-100);
+}
+
+.school-settings-panel h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.school-settings-panel p {
+  font-size: 0.8rem;
+  color: var(--gray-500);
+  margin: 0.2rem 0 0.85rem;
+}
+
+.school-grade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.school-grade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: #fff;
+  border: 1px solid var(--gray-100);
+}
+
+.school-grade-row span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+.school-grade-row input,
+.school-settings-input {
+  width: 100%;
+  padding: 0.72rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+  background: #fff;
+  color: var(--gray-800);
+  font-size: 0.84rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.school-grade-row input {
+  max-width: 130px;
+}
+
+.school-grade-row input:focus,
+.school-settings-input:focus {
+  border-color: var(--primary-300);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.school-class-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.school-class-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.school-class-card {
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--gray-50);
+  border: 1px solid var(--gray-100);
+}
+
+.school-class-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.school-class-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.school-class-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  font-size: 0.76rem;
+  color: var(--gray-500);
 }
 
 /* ============================
@@ -1938,6 +2150,16 @@ button {
   .tracker-payment-summary {
     grid-template-columns: 1fr;
   }
+
+  .tracker-form-grid,
+  .tracker-form-grid-payments {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .school-settings-grid,
+  .school-class-edit-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 768px) {
@@ -1974,6 +2196,42 @@ button {
   .tracker-list-row {
     grid-template-columns: 1fr;
     align-items: flex-start;
+  }
+
+  .tracker-header-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tracker-form-grid,
+  .tracker-form-grid-payments {
+    grid-template-columns: 1fr;
+  }
+
+  .tracker-payment-actions {
+    align-items: flex-start;
+  }
+
+  .tracker-action-group {
+    justify-content: flex-start;
+  }
+
+  .school-dashboard-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .school-class-form {
+    grid-template-columns: 1fr;
+  }
+
+  .school-grade-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .school-grade-row input {
+    max-width: none;
   }
 }
 
