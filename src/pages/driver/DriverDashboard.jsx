@@ -3,7 +3,7 @@ import DashboardLayout from '../../components/DashboardLayout';
 import { drivers, routes, students, vehicles, getTodayPickupTime, simulatedRoute } from '../../data/mockData';
 import {
   MapPin, Users, Route, Navigation, Clock, CheckCircle,
-  Star, Truck, ChevronRight, Ruler
+  Truck, ChevronRight, Ruler, Fuel, Wallet, AlertTriangle, Receipt
 } from 'lucide-react';
 
 const currentDriver = drivers[0];
@@ -26,8 +26,73 @@ const distToNextPickup = nextPickup?.pickupCoords
   ? haversineDistance(driverPos.lat, driverPos.lng, nextPickup.pickupCoords.lat, nextPickup.pickupCoords.lng)
   : 0;
 
+const fuelTracker = {
+  tankCapacity: 80,
+  currentLitres: 46,
+  reserveLitres: 12,
+  avgConsumptionKmPerLitre: 9.8,
+  estimatedRangeKm: 451,
+  weeklyFuelSpend: 1840,
+  lastRefuel: {
+    date: '2026-03-18',
+    litres: 38,
+    amount: 910,
+    station: 'Engen Bryanston',
+  },
+  recentEntries: [
+    { id: 'fuel-001', date: '2026-03-18', station: 'Engen Bryanston', litres: 38, amount: 910, status: 'submitted' },
+    { id: 'fuel-002', date: '2026-03-15', station: 'Shell Sandton', litres: 32, amount: 768, status: 'approved' },
+    { id: 'fuel-003', date: '2026-03-12', station: 'BP Rivonia', litres: 29, amount: 702, status: 'approved' },
+  ],
+};
+
+const parentPaymentTracker = [
+  {
+    id: 'payment-001',
+    parentName: 'Nomsa Khumalo',
+    childName: 'Lebo Khumalo',
+    dueDate: '2026-03-25',
+    amount: 1850,
+    status: 'paid',
+    method: 'EFT',
+  },
+  {
+    id: 'payment-002',
+    parentName: 'Nomsa Khumalo',
+    childName: 'Thandi Khumalo',
+    dueDate: '2026-03-25',
+    amount: 1650,
+    status: 'paid',
+    method: 'EFT',
+  },
+  {
+    id: 'payment-003',
+    parentName: 'Fatima Hassan',
+    childName: 'Aisha Hassan',
+    dueDate: '2026-03-25',
+    amount: 1800,
+    status: 'pending',
+    method: 'Awaiting proof',
+  },
+  {
+    id: 'payment-004',
+    parentName: 'Fatima Hassan',
+    childName: 'Yusuf Hassan',
+    dueDate: '2026-03-25',
+    amount: 1600,
+    status: 'overdue',
+    method: 'Not received',
+  },
+];
+
 export default function DriverDashboard() {
   const [isOnline, setIsOnline] = useState(true);
+  const fuelPercentage = Math.round((fuelTracker.currentLitres / fuelTracker.tankCapacity) * 100);
+  const paidPayments = parentPaymentTracker.filter((payment) => payment.status === 'paid');
+  const pendingPayments = parentPaymentTracker.filter((payment) => payment.status === 'pending');
+  const overduePayments = parentPaymentTracker.filter((payment) => payment.status === 'overdue');
+  const collectedAmount = paidPayments.reduce((sum, payment) => sum + payment.amount, 0);
+  const outstandingAmount = [...pendingPayments, ...overduePayments].reduce((sum, payment) => sum + payment.amount, 0);
 
   return (
     <DashboardLayout
@@ -117,6 +182,138 @@ export default function DriverDashboard() {
             <div className="trend up">{currentVehicle?.licensePlate}</div>
           </div>
         </div>
+      </div>
+
+      {/* Next Pickup + Route Info */}
+      <div className="grid-2">
+        <div className="data-card animate-fade-in">
+          <div className="data-card-header">
+            <div>
+              <h3>Fuel Tracker</h3>
+              <p className="subtitle">Vehicle fuel level, range and refuel activity</p>
+            </div>
+            <span className={`status-badge ${fuelPercentage <= 25 ? 'scheduled' : 'active'}`}>
+              {fuelPercentage <= 25 ? 'Refuel soon' : 'Sufficient fuel'}
+            </span>
+          </div>
+          <div style={{ padding: '0 1.5rem 1.5rem' }}>
+            <div className="tracker-panel tracker-panel-fuel">
+              <div className="tracker-panel-header">
+                <div className="tracker-panel-icon fuel">
+                  <Fuel size={22} />
+                </div>
+                <div>
+                  <h4>{fuelTracker.currentLitres}L in tank</h4>
+                  <p>{fuelPercentage}% full for {currentVehicle?.type}</p>
+                </div>
+              </div>
+              <div className="tracker-progress">
+                <div className="tracker-progress-bar" style={{ width: `${fuelPercentage}%` }} />
+              </div>
+              <div className="tracker-metrics">
+                <div className="tracker-metric">
+                  <span className="label">Estimated range</span>
+                  <span className="value">{fuelTracker.estimatedRangeKm} km</span>
+                </div>
+                <div className="tracker-metric">
+                  <span className="label">Weekly fuel spend</span>
+                  <span className="value">R{fuelTracker.weeklyFuelSpend}</span>
+                </div>
+                <div className="tracker-metric">
+                  <span className="label">Reserve alert</span>
+                  <span className="value">{fuelTracker.reserveLitres}L</span>
+                </div>
+                <div className="tracker-metric">
+                  <span className="label">Avg efficiency</span>
+                  <span className="value">{fuelTracker.avgConsumptionKmPerLitre} km/L</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="tracker-list">
+              <div className="tracker-list-row tracker-list-header">
+                <span>Recent refuels</span>
+                <span>Last stop: {fuelTracker.lastRefuel.station}</span>
+              </div>
+              {fuelTracker.recentEntries.map((entry) => (
+                <div className="tracker-list-row" key={entry.id}>
+                  <div>
+                    <div className="tracker-row-title">{entry.station}</div>
+                    <div className="tracker-row-meta">{entry.date} · {entry.litres}L</div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="tracker-row-title">R{entry.amount}</div>
+                    <span className={`status-badge ${entry.status === 'submitted' ? 'scheduled' : 'active'}`}>
+                      {entry.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="data-card animate-fade-in">
+          <div className="data-card-header">
+            <div>
+              <h3>Parent Payment Tracker</h3>
+              <p className="subtitle">Monthly transport fee status for families on your route</p>
+            </div>
+            <span className={`status-badge ${overduePayments.length ? 'scheduled' : 'active'}`}>
+              {overduePayments.length ? `${overduePayments.length} overdue` : 'On track'}
+            </span>
+          </div>
+          <div style={{ padding: '0 1.5rem 1.5rem' }}>
+            <div className="tracker-payment-summary">
+              <div className="tracker-summary-card paid">
+                <div className="tracker-summary-icon">
+                  <Wallet size={18} />
+                </div>
+                <div>
+                  <span className="label">Collected</span>
+                  <strong>R{collectedAmount}</strong>
+                </div>
+              </div>
+              <div className="tracker-summary-card pending">
+                <div className="tracker-summary-icon">
+                  <Receipt size={18} />
+                </div>
+                <div>
+                  <span className="label">Pending</span>
+                  <strong>R{pendingPayments.reduce((sum, payment) => sum + payment.amount, 0)}</strong>
+                </div>
+              </div>
+              <div className="tracker-summary-card overdue">
+                <div className="tracker-summary-icon">
+                  <AlertTriangle size={18} />
+                </div>
+                <div>
+                  <span className="label">Outstanding</span>
+                  <strong>R{outstandingAmount}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="tracker-list">
+              {parentPaymentTracker.map((payment) => (
+                <div className="tracker-list-row" key={payment.id}>
+                  <div>
+                    <div className="tracker-row-title">{payment.parentName}</div>
+                    <div className="tracker-row-meta">{payment.childName} · Due {payment.dueDate}</div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="tracker-row-title">R{payment.amount}</div>
+                    <div className="tracker-row-meta">{payment.method}</div>
+                  </div>
+                  <span className={`status-badge ${payment.status === 'paid' ? 'active' : 'scheduled'}`}>
+                    {payment.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
       </div>
 
       {/* Next Pickup + Route Info */}
